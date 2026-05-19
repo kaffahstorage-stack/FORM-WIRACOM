@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Service Center Form</title>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+body{
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    background: linear-gradient(135deg,#0f766e,#14b8a6);
+    overflow-x:hidden;
+}
+
+/* ANIMATED BACKGROUND */
+body::before{
+    content:"";
+    position:fixed;
+    width:200%;
+    height:200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 10%, transparent 10.01%);
+    background-size:60px 60px;
+    animation: moveBg 20s linear infinite;
+    z-index:0;
+}
+
+@keyframes moveBg{
+    from{transform:translate(0,0);}
+    to{transform:translate(-200px,-200px);}
+}
+
+/* CARD */
+.container{
+    position:relative;
+    z-index:1;
+    max-width:650px;
+    margin:50px auto;
+    background:rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.2);
+
+    animation: fadeIn 0.8s ease;
+}
+
+@keyframes fadeIn{
+    from{
+        opacity:0;
+        transform:translateY(30px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+h1{
+    text-align:center;
+    color:#0f766e;
+    margin-bottom:25px;
+    animation: slideDown 0.6s ease;
+}
+
+@keyframes slideDown{
+    from{transform:translateY(-20px);opacity:0;}
+    to{transform:translateY(0);opacity:1;}
+}
+
+/* INPUT STYLE */
+input, textarea{
+    width:100%;
+    padding:14px;
+    margin-top:12px;
+    border-radius:12px;
+    border:1px solid #ddd;
+    font-size:14px;
+    transition:0.3s;
+    outline:none;
+}
+
+input:focus, textarea:focus{
+    border-color:#14b8a6;
+    box-shadow:0 0 10px rgba(20,184,166,0.3);
+    transform:scale(1.02);
+}
+
+/* BUTTON */
+button{
+    width:100%;
+    padding:15px;
+    margin-top:20px;
+    border:none;
+    border-radius:12px;
+    background: linear-gradient(135deg,#0f766e,#14b8a6);
+    color:white;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+    box-shadow:0 10px 20px rgba(0,0,0,0.2);
+}
+
+button:hover{
+    transform:translateY(-2px);
+    box-shadow:0 15px 30px rgba(0,0,0,0.3);
+}
+
+/* LABEL EFFECT */
+label{
+    font-size:13px;
+    color:#555;
+    margin-top:10px;
+    display:block;
+}
+.cek-btn{
+    width:100%;
+    padding:15px;
+    margin-top:12px;
+    border:none;
+    border-radius:12px;
+    background: linear-gradient(135deg,#1d4ed8,#3b82f6);
+    color:white;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+    box-shadow:0 10px 20px rgba(0,0,0,0.2);
+}
+
+.cek-btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 15px 30px rgba(0,0,0,0.3);
+}
+.popup-anim {
+    border-radius: 16px !important;
+    animation: popScale 0.25s ease;
+}
+
+@keyframes popScale {
+    from {
+        transform: scale(0.85);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        transform: translateY(10px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🔧 Form Service Barang</h1>
+
+    <label>Nama</label>
+    <input type="text" id="nama">
+
+    <label>Alamat</label>
+    <input type="text" id="alamat">
+
+    <label>Nomor Telepon</label>
+   <input type="text" id="telp" inputmode="numeric" pattern="[0-9]*" maxlength="15">
+
+    <label>Nama Barang & Tipe</label>
+    <input type="text" id="barang">
+
+    <label>Kerusakan</label>
+    <textarea id="kerusakan" rows="3"></textarea>
+
+    <label>Kelengkapan (charger, tas, dll)</label>
+    <textarea id="kelengkapan" rows="3"></textarea>
+
+    <button onclick="kirim()">🚀 Kirim Data</button>
+	<button onclick="openCekStatus()" style="
+    background:linear-gradient(135deg,#1d4ed8,#3b82f6);
+">
+🔍 Cek Status Service
+</button>
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getDatabase,
+  ref,
+  push,
+  get
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAHsV21BL_mTOUbYcGdsO98s7eXS9jBiR8",
+  authDomain: "form-service-wiraco.firebaseapp.com",
+  databaseURL: "https://form-service-wiraco-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "form-service-wiraco",
+  storageBucket: "form-service-wiraco.firebasestorage.app",
+  messagingSenderId: "462801679045",
+  appId: "1:462801679045:web:435b670cdd69ad700e36ac"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+/* =========================
+   KIRIM DATA
+========================= */
+window.kirim = function () {
+
+  const nama = document.getElementById("nama").value;
+  const alamat = document.getElementById("alamat").value;
+  const telp = document.getElementById("telp").value;
+  const barang = document.getElementById("barang").value;
+  const kerusakan = document.getElementById("kerusakan").value;
+  const kelengkapan = document.getElementById("kelengkapan").value;
+
+  if (!nama || !alamat || !telp || !barang || !kerusakan) {
+    Swal.fire("Lengkapi dulu 😁", "Masih ada data kosong", "warning");
+    return;
+  }
+
+  push(ref(db, "servis"), {
+  nama,
+  alamat,
+  telp,
+  barang,
+  kerusakan,
+  kelengkapan,
+  status: "Menunggu Konfirmasi",
+
+  waktu: Date.now(),
+  tanggal: new Date().toLocaleString("id-ID")
+});
+
+  Swal.fire("Berhasil 😎", "Data sudah masuk", "success");
+
+  document.querySelectorAll("input, textarea").forEach(el => el.value = "");
+};
+
+
+/* =========================
+   CEK STATUS
+========================= */
+window.openCekStatus = function () {
+
+  Swal.fire({
+    title: "Cek Status 🔍",
+    input: "text",
+    inputPlaceholder: "Masukkan Nama / No HP",
+    showCancelButton: true,
+    confirmButtonText: "Cari"
+  }).then((result) => {
+
+    if (!result.isConfirmed || !result.value) return;
+
+    cekStatus(result.value);
+  });
+};
+
+
+async function cekStatus(keyword) {
+
+  const snapshot = await get(ref(db, "servis"));
+  const data = snapshot.val();
+
+  if (!data) {
+    Swal.fire("Tidak ada data 😢");
+    return;
+  }
+
+  const found = Object.values(data).find(item =>
+    item.nama?.toLowerCase() === keyword.toLowerCase() ||
+    item.telp === keyword
+  );
+
+  if (!found) {
+    Swal.fire("Tidak ditemukan 😢");
+    return;
+  }
+
+  Swal.fire({
+  title: "Status Service 🔧",
+  html: `
+    <div style="text-align:left;line-height:1.7;font-size:15px">
+
+      <div><b>👤 Nama:</b> ${found.nama}</div>
+      <div><b>📦 Barang:</b> ${found.barang}</div>
+      <div><b>⚙️ Kerusakan:</b> ${found.kerusakan}</div>
+
+      <div style="
+        margin-top:15px;
+        padding:10px;
+        border-radius:10px;
+        font-weight:bold;
+        color:white;
+        background:${getStatusColor(found.status)};
+        text-align:center;
+      ">
+        🚦 ${found.status || "Menunggu Konfirmasi"}
+      </div>
+
+      ${found.status === "Batal" && found.alasan ? `
+	  
+        <div style="
+          margin-top:10px;
+          padding:10px;
+          border-radius:10px;
+          background:#ef4444;
+          color:white;
+          font-weight:bold;
+        ">
+          ❌ Alasan: ${found.alasan}
+        </div>
+      ` : ""}
+${found.status === "Penyebab Ditemukan" ? `
+
+<div style="
+margin-top:15px;
+padding:15px;
+border-radius:12px;
+background:#8b5cf6;
+color:white;
+">
+
+<div><b>🔍 Penyebab:</b><br>${found.penyebab}</div>
+
+<div style="margin-top:10px;">
+<b>💰 Estimasi:</b><br>
+Rp ${found.biaya}
+</div>
+
+
+
+<div style="
+margin-top:15px;
+display:flex;
+gap:10px;
+">
+
+<button onclick="
+accService('${found.telp}')
+"
+style="
+flex:1;
+background:#22c55e;
+border:none;
+padding:12px;
+border-radius:10px;
+color:white;
+font-weight:bold;
+cursor:pointer;
+">
+✅ ACC
+</button>
+
+<button onclick="
+tolakService('${found.telp}')
+"
+style="
+flex:1;
+background:#ef4444;
+border:none;
+padding:12px;
+border-radius:10px;
+color:white;
+font-weight:bold;
+cursor:pointer;
+">
+❌ Tidak
+</button>
+
+</div>
+
+</div>
+
+` : ""}
+    </div>
+  `,
+  icon: "info"
+});
+}
+
+
+/* =========================
+   STATUS COLOR
+========================= */
+function getStatusColor(status){
+  if(!status || status === "Menunggu Konfirmasi"){
+    return "#f59e0b"; // kuning
+  }
+  if(status.toLowerCase().includes("proses")){
+    return "#3b82f6"; // biru
+  }
+  if(status.toLowerCase().includes("selesai")){
+    return "#22c55e"; // hijau
+  }
+  if(status.toLowerCase().includes("batal")){
+    return "#ef4444"; // merah
+  }
+  return "#64748b"; // abu
+}
+
+/* =========================
+   HANYA ANGKA DI TELP
+========================= */
+document.getElementById("telp").addEventListener("input", function () {
+  this.value = this.value.replace(/[^0-9]/g, "");
+});
+window.accService = async function(telp){
+
+const snapshot = await get(ref(db,"servis"));
+const data = snapshot.val();
+
+for(const id in data){
+
+if(data[id].telp === telp){
+
+await update(ref(db,"servis/"+id),{
+acc:"ACC Customer",
+status:"Sedang Diperbaiki"
+});
+
+Swal.fire(
+"ACC Berhasil 😎",
+"Service akan dilanjutkan",
+"success"
+);
+
+break;
+}
+}
+
+}
+
+window.tolakService = async function(telp){
+
+const snapshot = await get(ref(db,"servis"));
+const data = snapshot.val();
+
+for(const id in data){
+
+if(data[id].telp === telp){
+
+await update(ref(db,"servis/"+id),{
+acc:"Ditolak Customer",
+status:"Batal"
+});
+
+Swal.fire(
+"Service Ditolak",
+"Service dibatalkan",
+"info"
+);
+
+break;
+}
+}
+
+}
+</script>
